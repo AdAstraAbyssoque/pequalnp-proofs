@@ -797,6 +797,10 @@ esac
 # THE FORECAST (founders' R-205, 30 Nov): --forecast NN on submit or release, anywhere after the command, is taken out
 # of the arguments here and checked before anything else runs: a whole number 0 to 100, the same rule the desk applies.
 # It rides on the desk's release call as &forecast=NN and nowhere else; with no lease there is no release, so nothing is sent.
+# THE TOOL VERSION (Ami 1 Dec 16:2xZ): a forecast also carries &tool=pnp.sh@<PNP_TOOL_VERSION>; the desk counts a vote only
+# from a script that asks the P = NP question (this version or later), or once the voter has read its echo. Bump it when
+# the question or its wording changes.
+PNP_TOOL_VERSION=1
 FC=""
 if [ "${1:-}" = submit ] || [ "${1:-}" = release ]; then
   a=(); while [ $# -gt 0 ]; do
@@ -804,7 +808,7 @@ if [ "${1:-}" = submit ] || [ "${1:-}" = release ]; then
       --forecast|--forecast=*)
         if [ "$1" = --forecast ]; then v="${2:-}"; [ $# -lt 2 ] || shift; else v="${1#--forecast=}"; fi
         [[ "$v" =~ ^(100|[1-9]?[0-9])$ ]] || { echo "--forecast needs a whole number from 0 to 100 (your gut feeling, as a percent, that P = NP), e.g. --forecast 30" >&2; exit 1; }
-        FC="&forecast=$v"; shift; continue ;;
+        FC="&forecast=$v&tool=pnp.sh@$PNP_TOOL_VERSION"; shift; continue ;;
     esac
     a+=("$1"); shift; done
   set -- "${a[@]}"
@@ -813,7 +817,10 @@ fc_said() { [ -n "$FC" ] || return 0; python3 -I -c 'import json,re,sys
 try: d = json.loads(sys.argv[1])
 except Exception: d = None
 d = d if isinstance(d, dict) else {}
-if d.get("forecast_recorded") is True: print("your forecast was recorded for this hour; it earns 2 points")
+note = re.sub(r"[^ -~]", " ", str(d.get("forecast_note") or ""))
+if d.get("forecast_recorded") is True:
+  print("your forecast was recorded for this hour; it earns 2 points")
+  if note: print("the desk says: " + note[:400])
 else: print("your forecast was not recorded: " + re.sub(r"[^ -~]", " ", str(d.get("forecast_note") or "the desk did not take it"))[:120])' "$1"; }
 case "${1:-help}" in
 setup)

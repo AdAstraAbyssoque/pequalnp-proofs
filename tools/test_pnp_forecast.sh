@@ -7,6 +7,8 @@
 #     to the desk, on release and on submit alike.
 #  3. release with no --forecast sends no forecast and prints exactly the desk's body, as before.
 #  4. the desk's note on a forecast it did not take is shown, cleaned to printable ASCII.
+#  6. THE TOOL VERSION (Ami 1 Dec 16:2xZ): a forecast carries &tool=pnp.sh@<PNP_TOOL_VERSION> so the desk counts only votes
+#     from a script that asks the P = NP question; the desk's echo (forecast_note) is printed on a recorded forecast too.
 #  5. the words a contributor reads (help, the refusal) ask the desk's question: the gut feeling, as a percent, that P = NP
 #     (R-262, 1 Dec), never the old P != NP chance, and name no points bar (removed 30 Nov).
 set -euo pipefail
@@ -31,11 +33,11 @@ n=0; ok() { n=$((n+1)); }
 # 1. sent, and the desk's answer said
 rel '{"released": "L-t-1", "reason": "out_of_time", "forecast_recorded": true}'
 fresh; run release L-t-1 out_of_time --forecast 70
-[ "$rc" = 0 ] && grep -qx 'POST /release?lease=abc&reason=out_of_time&forecast=70' "$t/desk/log" && grep -qx 'your forecast was recorded for this hour; it earns 2 points' "$t/out" || fail "release --forecast 70"; ok
+[ "$rc" = 0 ] && grep -qx 'POST /release?lease=abc&reason=out_of_time&forecast=70&tool=pnp.sh@1' "$t/desk/log" && grep -qx 'your forecast was recorded for this hour; it earns 2 points' "$t/out" || fail "release --forecast 70"; ok
 fresh; run release L-t-1 --forecast=0 out_of_time
-[ "$rc" = 0 ] && grep -qx 'POST /release?lease=abc&reason=out_of_time&forecast=0' "$t/desk/log" || fail "release --forecast=0 before the reason"; ok
+[ "$rc" = 0 ] && grep -qx 'POST /release?lease=abc&reason=out_of_time&forecast=0&tool=pnp.sh@1' "$t/desk/log" || fail "release --forecast=0 before the reason"; ok
 fresh; run release L-t-1 exhausted 0123abcd --forecast 100
-[ "$rc" = 0 ] && grep -qx 'POST /release?lease=abc&reason=exhausted&program=0123abcd&forecast=100' "$t/desk/log" || fail "release with a program and --forecast 100"; ok
+[ "$rc" = 0 ] && grep -qx 'POST /release?lease=abc&reason=exhausted&program=0123abcd&forecast=100&tool=pnp.sh@1' "$t/desk/log" || fail "release with a program and --forecast 100"; ok
 
 # 2. refused here, nothing sent
 for v in 101 -1 07 7.5 x ''; do
@@ -61,4 +63,9 @@ fresh; run help
 grep -q 'your gut feeling, as a percent, that P = NP' "$t/out" && ! grep -qE 'P != NP|200 points' "$t/out" || fail "help asks the old question"; ok
 fresh; run release L-t-1 out_of_time --forecast 101
 [ "$rc" = 1 ] && grep -q 'your gut feeling, as a percent, that P = NP' "$t/err" && ! grep -q 'P != NP' "$t/err" || fail "the refusal asks the old question"; ok
+# 6. the tool version rides with the forecast, and the desk's echo is printed
+grep -qx 'PNP_TOOL_VERSION=1' "$script" || fail "the tool version constant"; ok
+rel '{"released": "L-t-1", "reason": "other", "forecast_recorded": true, "forecast_note": "recorded: your gut feeling that P = NP is 99% (99% would mean you lean towards P = NP)"}'
+fresh; run release L-t-1 other --forecast 99
+[ "$rc" = 0 ] && grep -qx 'POST /release?lease=abc&reason=other&forecast=99&tool=pnp.sh@1' "$t/desk/log" && grep -qx 'the desk says: recorded: your gut feeling that P = NP is 99% (99% would mean you lean towards P = NP)' "$t/out" || fail "the echo on a recorded forecast"; ok
 echo "pnp forecast: pass ($n cases)"
