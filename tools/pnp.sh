@@ -819,7 +819,7 @@ except Exception: d = None
 d = d if isinstance(d, dict) else {}
 note = re.sub(r"[^ -~]", " ", str(d.get("forecast_note") or ""))
 if d.get("forecast_recorded") is True:
-  print("your forecast was recorded for this hour; it earns 2 points")
+  print("your forecast replaced your earlier one this hour (no second award)" if d.get("forecast_awarded") is False else "your forecast was recorded for this hour; it earns 2 points")
   if note: print("the desk says: " + note[:400])
 else: print("your forecast was not recorded: " + re.sub(r"[^ -~]", " ", str(d.get("forecast_note") or "the desk did not take it"))[:120])' "$1"; }
 case "${1:-help}" in

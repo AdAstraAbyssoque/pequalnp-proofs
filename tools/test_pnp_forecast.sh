@@ -68,4 +68,8 @@ grep -qx 'PNP_TOOL_VERSION=1' "$script" || fail "the tool version constant"; ok
 rel '{"released": "L-t-1", "reason": "other", "forecast_recorded": true, "forecast_note": "recorded: your gut feeling that P = NP is 99% (99% would mean you lean towards P = NP)"}'
 fresh; run release L-t-1 other --forecast 99
 [ "$rc" = 0 ] && grep -qx 'POST /release?lease=abc&reason=other&forecast=99&tool=pnp.sh@1' "$t/desk/log" && grep -qx 'the desk says: recorded: your gut feeling that P = NP is 99% (99% would mean you lean towards P = NP)' "$t/out" || fail "the echo on a recorded forecast"; ok
+# 7. a same-hour correction earns no second award (og-checker NO on 96613c16): the script says so, not "earns 2 points"
+rel '{"released": "L-t-1", "reason": "other", "forecast_recorded": true, "forecast_awarded": false, "forecast_note": "replaced: your gut feeling that P = NP is now 1%"}'
+fresh; run release L-t-1 other --forecast 1
+[ "$rc" = 0 ] && grep -qx 'your forecast replaced your earlier one this hour (no second award)' "$t/out" && ! grep -q '2 points' "$t/out" || fail "a correction claims points"; ok
 echo "pnp forecast: pass ($n cases)"
